@@ -46,4 +46,14 @@ class LoginRateLimiterTest {
         assertThrows(TooManyLoginAttemptsException.class,
                 () -> limiter.checkAllowed(null));
     }
+
+    @Test
+    void differentUsernamesUseIndependentBuckets() {
+        limiter.recordFailure("alice");
+        limiter.recordFailure("alice");
+
+        assertThrows(TooManyLoginAttemptsException.class,
+                () -> limiter.checkAllowed("alice"));
+        assertDoesNotThrow(() -> limiter.checkAllowed("bob"));
+    }
 }
