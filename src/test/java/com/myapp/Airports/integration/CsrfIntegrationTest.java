@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -95,5 +96,31 @@ class CsrfIntegrationTest {
                         .contentType("application/json")
                         .content("{}"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(authorities = "USER")
+    void ordinaryUserCannotDiscoverMvcAdminEndpoints() throws Exception {
+        mockMvc.perform(get("/admin"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(authorities = "USER")
+    void ordinaryUserCannotDiscoverRestAdminEndpoints() throws Exception {
+        mockMvc.perform(get("/api/admin/dashboard"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anonymousUserCannotDiscoverMvcAdminEndpoints() throws Exception {
+        mockMvc.perform(get("/admin").with(anonymous()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anonymousUserCannotDiscoverRestAdminEndpoints() throws Exception {
+        mockMvc.perform(get("/api/admin/dashboard").with(anonymous()))
+                .andExpect(status().isNotFound());
     }
 }

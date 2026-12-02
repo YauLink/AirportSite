@@ -11,6 +11,16 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.access.RequestMatcherDelegatingAccessDeniedHandler;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.http.HttpStatus;
+
+import java.util.LinkedHashMap;
 
 
 @Configuration
@@ -28,6 +38,19 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+
+        RequestMatcher hiddenAdminEndpoints = new OrRequestMatcher(
+                PathPatternRequestMatcher.withDefaults().matcher("/admin"),
+                PathPatternRequestMatcher.withDefaults().matcher("/admin/**"),
+                PathPatternRequestMatcher.withDefaults().matcher("/api/admin"),
+                PathPatternRequestMatcher.withDefaults().matcher("/api/admin/**"));
+
+        AccessDeniedHandler defaultAccessDeniedHandler = new AccessDeniedHandlerImpl();
+        LinkedHashMap<RequestMatcher, AccessDeniedHandler> accessDeniedHandlers = new LinkedHashMap<>();
+        accessDeniedHandlers.put(hiddenAdminEndpoints,
+                (request, response, exception) -> response.sendError(HttpStatus.NOT_FOUND.value()));
+        AccessDeniedHandler accessDeniedHandler = new RequestMatcherDelegatingAccessDeniedHandler(
+                accessDeniedHandlers, defaultAccessDeniedHandler);
 
         http
                 .csrf(csrf -> csrf
@@ -52,10 +75,18 @@ public class SecurityConfig {
                 .sessionManagement(session -> session
                         .sessionFixation(sessionFixation -> sessionFixation.migrateSession()))
 
-                .exceptionHandling(ex -> ex.accessDeniedPage("/access_denied"))
+                .exceptionHandling(ex -> ex
+                        // Do not disclose that an admin endpoint exists to either
+                        // anonymous users or authenticated non-admin users.
+                        // Keep the standard 403 response for all other denied
+                        // requests, including CSRF failures.
+                        .accessDeniedHandler(accessDeniedHandler)
+                        .defaultAuthenticationEntryPointFor(
+                                new HttpStatusEntryPoint(HttpStatus.NOT_FOUND),
+                                hiddenAdminEndpoints))
 
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/error", "/access_denied", "/css/**",
+                        .requestMatchers("/", "/error", "/css/**",
                                 "/login/**", "/user/login", "/api/user/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/airports", "/flights",
                                 "/filters", "/api/flights/**", "/api/filters").permitAll()
