@@ -31,10 +31,11 @@
 
   <section class="card">
 
-    <form th:action="@{/flights/new}"
+    <form th:action="${flyingDTO.flightId == null} ? @{/flights/new} : @{/flights/edit}"
           th:object="${flyingDTO}"
           method="post"
           class="form-grid">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
       <h3>✈ Basic Information</h3>
 

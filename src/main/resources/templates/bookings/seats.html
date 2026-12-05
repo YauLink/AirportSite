@@ -19,6 +19,7 @@
         <div class="success" th:if="${success}" th:text="${success}"></div>
 
         <form th:action="@{'/bookings/assign/' + ${bookingRef}}" method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
             <div class="form-group">
                 <label>Available Seats</label>

@@ -18,6 +18,7 @@
     <form th:action="@{'/tickets/' + ${ticket.ticketNo} + '/update'}"
           th:object="${ticket}"
           method="post">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
       <div class="form-group">
         <label for="passengerName">Passenger Name</label>
@@ -57,6 +58,7 @@
       <div class="button-right">
         <form th:action="@{'/tickets/' + ${ticket.ticketNo} + '/delete'}"
               method="post">
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
           <button type="submit"
                   class="btn btn-danger"

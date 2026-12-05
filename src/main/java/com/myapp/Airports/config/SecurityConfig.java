@@ -90,6 +90,7 @@ public class SecurityConfig {
                                 "/login/**", "/user/login", "/api/user/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/airports", "/flights",
                                 "/filters", "/api/flights/**", "/api/filters").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/filters").permitAll()
                         // Flight inventory is public to read, but must be admin-only to mutate.
                         // Without this rule, POST/PUT/DELETE /api/flights/** fall through to
                         // anyRequest().authenticated(), allowing ordinary users to modify flights.

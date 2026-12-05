@@ -55,6 +55,7 @@
           <form th:action="@{/admin/flights/delete/{id}(id=${flight.flightId})}"
                 method="post"
                 style="display:inline; margin:0; padding:0; background:none; box-shadow:none;">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
             <button type="submit"
                     class="btn btn-danger"

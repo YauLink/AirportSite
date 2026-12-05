@@ -16,6 +16,7 @@
     <form th:action="@{/admin/flights/edit/{id}(id=${flight.flightId})}"
           th:object="${flight}"
           method="post">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
       <div class="form-group">
         <label>Flight Number</label>

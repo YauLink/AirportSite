@@ -102,7 +102,7 @@ public class AdminController {
     @GetMapping("/flights/create")
     public String showCreateFlightForm(Model model) {
         model.addAttribute("flight", new FlyingDTO());
-        return "admin/create-flight";
+        return "admin/create_flight";
     }
 
     @PostMapping("/flights/create")
@@ -140,7 +140,7 @@ public class AdminController {
 
         model.addAttribute("flight", dto);
 
-        return "admin/edit-flight";
+        return "admin/edit_flight";
     }
 
     @PostMapping(value = "/flights/edit/{id}")

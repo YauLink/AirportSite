@@ -57,10 +57,11 @@
                         Seat
                     </a>
 
-                    <a th:href="@{'/bookings/cancel/' + ${b.bookRef}}"
-                       class="btn btn-danger">
-                        Cancel
-                    </a>
+                    <form th:action="@{'/bookings/cancel/' + ${b.bookRef}}"
+                          method="post" style="display:inline">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <button type="submit" class="btn btn-danger">Cancel</button>
+                    </form>
 
                 </td>
             </tr>
