@@ -9,8 +9,6 @@ import com.myapp.Airports.storage.api.IBookingRepository;
 import com.myapp.Airports.storage.api.IBoardingPassRepository;
 import com.myapp.Airports.storage.api.ITicketFlightRepository;
 import com.myapp.Airports.storage.api.IFlyingsRepository;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -19,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.security.SecureRandom;
+import java.time.LocalDateTime;
 
 /**
  * Handles booking operations for flights.
@@ -51,7 +50,6 @@ public class BookingService {
         this.boardingPassService = boardingPassService;
     }
 
-    @Cacheable(value = "bookings")
     public Page<Booking> findAll(int page, int size) {
 
         PageRequest req = PageRequest.of(
@@ -77,7 +75,6 @@ public class BookingService {
         throw new IllegalStateException("Could not allocate a unique booking reference");
     }
 
-    @Cacheable(value = "bookings", key = "'passenger:' + #passengerId + ':' + #page + ':' + #size")
     public Page<Booking> findAllByPassengerId(String passengerId, int page, int size) {
         PageRequest req = PageRequest.of(
                 page,
@@ -86,22 +83,17 @@ public class BookingService {
         return bookingRepository.findAllByPassengerId(passengerId, req);
     }
 
-    @Cacheable(value = "booking", key = "#bookRef")
     public Booking findByBookRef(String bookRef) {
 
         return bookingRepository.findById(bookRef)
                 .orElseThrow(() -> new BookingNotFoundException(bookRef));
     }
 
-    @Cacheable(value = "booking", key = "#bookRef + ':passenger:' + #passengerId")
     public Booking findByBookRefAndPassengerId(String bookRef, String passengerId) {
         return bookingRepository.findByBookRefAndPassengerId(bookRef, passengerId)
                 .orElseThrow(() -> new BookingNotFoundException(bookRef));
     }
 
-    @CacheEvict(
-            value = {"bookings", "booking"},
-            allEntries = true)
     public void updateBooking(
             String bookRef,
             Booking updatedBooking) {
@@ -109,9 +101,6 @@ public class BookingService {
         performUpdate(bookRef, updatedBooking);
     }
 
-    @CacheEvict(
-            value = {"bookings", "booking"},
-            allEntries = true)
     public Booking updateBookingAndReturn(
             String bookRef,
             Booking updatedBooking) {
@@ -131,27 +120,25 @@ public class BookingService {
         return bookingRepository.save(existing);
     }
 
-    @CacheEvict(
-            value = {"bookings", "booking"},
-            allEntries = true)
+    @Transactional
     public void cancelBooking(String bookRef) {
 
         Booking booking = findByBookRef(bookRef);
 
-        bookingRepository.delete(booking);
+        if ("CANCELLED".equals(booking.getStatus())) {
+            return;
+        }
+
+        booking.setStatus("CANCELLED");
+        booking.setCancelledAt(LocalDateTime.now());
+        bookingRepository.save(booking);
     }
 
-    @CacheEvict(
-            value = {"bookings", "booking"},
-            allEntries = true)
     public Booking save(Booking booking) {
 
         return bookingRepository.save(booking);
     }
 
-    @CacheEvict(
-            value = {"bookings", "booking"},
-            allEntries = true)
     public void delete(String bookRef) {
 
         Booking booking = findByBookRef(bookRef);
@@ -159,9 +146,6 @@ public class BookingService {
         bookingRepository.delete(booking);
     }
 
-    @CacheEvict(
-            value = {"bookings", "booking"},
-            allEntries = true)
     @Transactional
     public void assignSeat(
             String bookRef,

@@ -22,6 +22,10 @@ public class BookingDTO {
     @DecimalMin(value = "0.0", inclusive = false, message = "Total amount must be greater than 0")
     private BigDecimal totalAmount;
 
+    private String status;
+
+    private LocalDateTime cancelledAt;
+
     public BookingDTO(String bookRef, LocalDateTime bookDate, BigDecimal totalAmount) {
         this.bookRef = bookRef;
         this.bookDate = bookDate;
@@ -53,4 +57,12 @@ public class BookingDTO {
     public void setTotalAmount(BigDecimal totalAmount) {
         this.totalAmount = totalAmount;
     }
+
+    public String getStatus() { return status; }
+
+    public void setStatus(String status) { this.status = status; }
+
+    public LocalDateTime getCancelledAt() { return cancelledAt; }
+
+    public void setCancelledAt(LocalDateTime cancelledAt) { this.cancelledAt = cancelledAt; }
 }

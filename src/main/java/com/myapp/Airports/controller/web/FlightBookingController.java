@@ -12,8 +12,6 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.servlet.http.HttpSession;
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -83,32 +81,10 @@ public class FlightBookingController {
             return "redirect:/filters";
         }
 
-        List<Flying> flights = flyingService.findAllByIds(flightIds);
-
-        BigDecimal total = flights.stream()
-                .map(f -> BigDecimal.valueOf(100)) // placeholder price
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        Booking booking = new Booking();
-        booking.setBookRef(bookingService.generateBookRef());
-        booking.setBookDate(LocalDateTime.now());
-        booking.setTotalAmount(total);
-
-        List<BigDecimal> amounts = flights.stream()
-                .map(flight -> BigDecimal.valueOf(100))
-                .toList();
-        List<String> fares = flights.stream()
-                .map(flight -> "Economy")
-                .toList();
-
-        ticketBookingService.createBookingWithTickets(
-                booking,
+        ticketBookingService.createBookingForFlights(
                 passengerId,
                 passengerName,
-                "{}",
-                flightIds,
-                fares,
-                amounts
+                flightIds
         );
 
         session.removeAttribute("SELECTED_FLIGHTS");

@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -34,6 +35,48 @@ public class TicketBookingService {
         this.bookingService = bookingService;
         this.flyingService = flyingService;
         this.ticketFlightRepository = ticketFlightRepository;
+    }
+
+    /**
+     * Creates a complete booking using the canonical booking workflow.
+     * Controllers must not duplicate pricing, reference generation, or ticket
+     * creation rules.
+     */
+    @Transactional
+    public Booking createBookingForFlights(String passengerId,
+                                           String passengerName,
+                                           List<Integer> flightIds) {
+        if (passengerId == null || passengerId.isBlank()
+                || passengerName == null || passengerName.isBlank()
+                || flightIds == null || flightIds.isEmpty()) {
+            throw new IllegalArgumentException("Passenger and at least one flight are required");
+        }
+
+        List<Flying> flights = flyingService.findAllByIds(flightIds);
+        BigDecimal pricePerFlight = BigDecimal.valueOf(100);
+        BigDecimal total = pricePerFlight.multiply(BigDecimal.valueOf(flights.size()));
+
+        Booking booking = new Booking();
+        booking.setBookRef(bookingService.generateBookRef());
+        booking.setBookDate(LocalDateTime.now());
+        booking.setTotalAmount(total);
+
+        List<BigDecimal> amounts = flights.stream()
+                .map(flight -> pricePerFlight)
+                .toList();
+        List<String> fares = flights.stream()
+                .map(flight -> "Economy")
+                .toList();
+
+        return createBookingWithTickets(
+                booking,
+                passengerId,
+                passengerName,
+                "{}",
+                flightIds,
+                fares,
+                amounts
+        );
     }
 
     @Transactional

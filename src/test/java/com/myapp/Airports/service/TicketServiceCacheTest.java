@@ -52,7 +52,7 @@ class TicketServiceCacheTest {
     }
 
     @Test
-    void findAll_ShouldUseCache() {
+    void findAll_ShouldQueryRepositoryEachTime() {
         List<Ticket> tickets = List.of(ticket1, ticket2);
         when(ticketRepo.findAllWithBooking()).thenReturn(tickets);
 
@@ -62,11 +62,11 @@ class TicketServiceCacheTest {
 
         List<Ticket> secondCall = ticketService.findAll();
         assertEquals(2, secondCall.size());
-        verify(ticketRepo, times(1)).findAllWithBooking();
+        verify(ticketRepo, times(2)).findAllWithBooking();
     }
 
     @Test
-    void findById_ShouldUseCache() {
+    void findById_ShouldQueryRepositoryEachTime() {
         when(ticketRepo.findByIdWithBooking("TICK1")).thenReturn(Optional.of(ticket1));
 
         Ticket firstCall = ticketService.findById("TICK1");
@@ -75,39 +75,29 @@ class TicketServiceCacheTest {
 
         Ticket secondCall = ticketService.findById("TICK1");
         assertEquals("TICK1", secondCall.getTicketNo());
-        verify(ticketRepo, times(1)).findByIdWithBooking("TICK1");
+        verify(ticketRepo, times(2)).findByIdWithBooking("TICK1");
     }
 
     @Test
-    void save_ShouldEvictCache() {
+    void save_ShouldPersistWithoutCache() {
         when(ticketRepo.save(ticket1)).thenReturn(ticket1);
         when(ticketRepo.findAllWithBooking()).thenReturn(List.of(ticket1));
 
-        ticketService.findAll();
-        assertNotNull(cacheManager.getCache("tickets").get(SimpleKey.EMPTY));
-
         ticketService.save(ticket1);
-        assertNull(cacheManager.getCache("tickets").get(SimpleKey.EMPTY));
+        verify(ticketRepo).save(ticket1);
     }
 
     @Test
-    void delete_ShouldEvictCache() {
+    void delete_ShouldPersistWithoutCache() {
         when(ticketRepo.findAllWithBooking()).thenReturn(List.of(ticket1));
         when(ticketRepo.findByIdWithBooking("TICK1")).thenReturn(Optional.of(ticket1));
 
-        ticketService.findAll();
-        ticketService.findById("TICK1");
-        assertNotNull(cacheManager.getCache("tickets").get(SimpleKey.EMPTY));
-        assertNotNull(cacheManager.getCache("ticket").get("TICK1"));
-
         ticketService.delete("TICK1");
         verify(ticketRepo).delete(ticket1);
-        assertNull(cacheManager.getCache("tickets").get(SimpleKey.EMPTY));
-        assertNull(cacheManager.getCache("ticket").get("TICK1"));
     }
 
     @Test
-    void getBooking_ShouldUseCache() {
+    void getBooking_ShouldQueryRepositoryEachTime() {
         Booking booking = new Booking();
         booking.setBookRef("REF1");
         when(bookingRepo.findById("REF1")).thenReturn(Optional.of(booking));
@@ -117,6 +107,6 @@ class TicketServiceCacheTest {
 
         assertEquals("REF1", first.getBookRef());
         assertEquals("REF1", second.getBookRef());
-        verify(bookingRepo, times(1)).findById("REF1");
+        verify(bookingRepo, times(2)).findById("REF1");
     }
 }

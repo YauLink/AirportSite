@@ -14,8 +14,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.Authentication;
 import com.myapp.Airports.model.JwtUserPrincipal;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -98,35 +96,10 @@ public class RestFlightBookingController {
             throw new InvalidBookingStateException("No flights selected");
         }
 
-        List<Flying> flights = flyingService.findAllByIds(flightIds);
-
-        BigDecimal total = flights.stream()
-                .map(f -> BigDecimal.valueOf(100))
-                .reduce(
-                        BigDecimal.ZERO,
-                        BigDecimal::add
-                );
-
-        Booking booking = new Booking();
-        booking.setBookRef(bookingService.generateBookRef());
-        booking.setBookDate(LocalDateTime.now());
-        booking.setTotalAmount(total);
-
-        List<BigDecimal> amounts = flights.stream()
-                .map(flight -> BigDecimal.valueOf(100))
-                .toList();
-        List<String> fares = flights.stream()
-                .map(flight -> "Economy")
-                .toList();
-
-        ticketBookingService.createBookingWithTickets(
-                booking,
+        Booking booking = ticketBookingService.createBookingForFlights(
                 passengerId,
                 passengerName,
-                "{}",
-                flightIds,
-                fares,
-                amounts
+                flightIds
         );
 
         session.removeAttribute("SELECTED_FLIGHTS");
@@ -137,7 +110,7 @@ public class RestFlightBookingController {
                         "Booking created successfully",
                         "bookingRef",
                         booking.getBookRef(),
-                        "total", total)
+                        "total", booking.getTotalAmount())
         );
     }
 

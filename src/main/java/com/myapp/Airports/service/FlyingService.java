@@ -5,8 +5,6 @@ import com.myapp.Airports.exceptions.FlightNotFoundException;
 import com.myapp.Airports.model.Flying;
 import com.myapp.Airports.storage.api.IFlyingsRepository;
 import jakarta.persistence.criteria.CriteriaBuilder;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -24,22 +22,18 @@ public class FlyingService {
         this.flyingRepository = flyingRepository;
     }
 
-    @CacheEvict(value = {"flights"}, allEntries = true)
     public void save(Flying flying) {
         flyingRepository.save(flying);
     }
 
-    @CacheEvict(value = {"flights"}, allEntries = true)
     public Flying saveAndReturn(Flying flying) {
         return flyingRepository.save(flying);
     }
 
-    @Cacheable(value = "flights")
     public List<Flying> findAll() {
         return flyingRepository.findAll();
     }
 
-    @Cacheable(value = "flights", key = "#ids.toString()")
     public List<Flying> findAllByIds(List<Integer> ids) {
 
         List<Flying> flights = flyingRepository.findAllById(ids);
@@ -53,7 +47,6 @@ public class FlyingService {
         return flights;
     }
 
-    @Cacheable(value = "flight", key = "#id")
     public Flying findById(Integer id) {
 
         return flyingRepository.findById(id)
@@ -62,10 +55,6 @@ public class FlyingService {
                 );
     }
 
-    @CacheEvict(
-            value = {"flights", "flight"},
-            allEntries = true
-    )
     public void deleteById(Integer id) {
 
         Flying flight = findById(id);
@@ -73,10 +62,6 @@ public class FlyingService {
         flyingRepository.delete(flight);
     }
 
-    @CacheEvict(
-            value = {"flights", "flight"},
-            allEntries = true
-    )
     public void update(Integer id, FlyingDTO dto) {
 
         Flying flight = findById(id);

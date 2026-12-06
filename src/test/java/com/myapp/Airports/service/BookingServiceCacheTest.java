@@ -44,7 +44,7 @@ class BookingServiceCacheTest {
     }
 
     @Test
-    void findAll_ShouldUseCache() {
+    void findAll_ShouldQueryRepositoryEachTime() {
         Booking b1 = new Booking("REF1", LocalDateTime.now(), BigDecimal.valueOf(100.0));
         Booking b2 = new Booking("REF2", LocalDateTime.now(), BigDecimal.valueOf(200.0));
         Page<Booking> page = new PageImpl<>(List.of(b1, b2));
@@ -54,19 +54,19 @@ class BookingServiceCacheTest {
         Page<Booking> firstCall = bookingService.findAll(0, 10);
         Page<Booking> secondCall = bookingService.findAll(0, 10);
 
-        verify(bookingRepository, times(1)).findAll(any(Pageable.class));
+        verify(bookingRepository, times(2)).findAll(any(Pageable.class));
         assertEquals(firstCall.getContent(), secondCall.getContent());
     }
 
     @Test
-    void findByBookRef_ShouldUseCache() {
+    void findByBookRef_ShouldQueryRepositoryEachTime() {
         Booking booking = new Booking("REF123", LocalDateTime.now(), BigDecimal.valueOf(150.0));
         when(bookingRepository.findById("REF123")).thenReturn(Optional.of(booking));
 
         Booking firstCall = bookingService.findByBookRef("REF123");
         Booking secondCall = bookingService.findByBookRef("REF123");
 
-        verify(bookingRepository, times(1)).findById("REF123");
+        verify(bookingRepository, times(2)).findById("REF123");
         assertEquals(firstCall, secondCall);
     }
 

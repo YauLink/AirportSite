@@ -114,7 +114,9 @@ class BookingServiceTest {
         when(bookingRepository.findById("REF123")).thenReturn(Optional.of(booking));
 
         bookingService.cancelBooking("REF123");
-        verify(bookingRepository).delete(booking);
+        verify(bookingRepository).save(booking);
+        assertEquals("CANCELLED", booking.getStatus());
+        verify(bookingRepository, never()).delete(booking);
     }
 
     @Test
