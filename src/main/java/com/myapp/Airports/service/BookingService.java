@@ -1,7 +1,9 @@
 package com.myapp.Airports.service;
 
 import com.myapp.Airports.exceptions.BookingNotFoundException;
+import com.myapp.Airports.exceptions.InvalidBookingStateException;
 import com.myapp.Airports.model.Booking;
+import com.myapp.Airports.model.BookingStatus;
 import com.myapp.Airports.model.TicketFlight;
 import com.myapp.Airports.model.BoardingPass;
 import com.myapp.Airports.model.BoardingPassId;
@@ -114,6 +116,10 @@ public class BookingService {
 
         Booking existing = findByBookRef(bookRef);
 
+        if (BookingStatus.CANCELLED == existing.getStatus()) {
+            throw new InvalidBookingStateException("Cancelled bookings cannot be updated");
+        }
+
         existing.setBookDate(updatedBooking.getBookDate());
         existing.setTotalAmount(updatedBooking.getTotalAmount());
 
@@ -125,11 +131,11 @@ public class BookingService {
 
         Booking booking = findByBookRef(bookRef);
 
-        if ("CANCELLED".equals(booking.getStatus())) {
+        if (BookingStatus.CANCELLED == booking.getStatus()) {
             return;
         }
 
-        booking.setStatus("CANCELLED");
+        booking.setStatus(BookingStatus.CANCELLED);
         booking.setCancelledAt(LocalDateTime.now());
         bookingRepository.save(booking);
     }
@@ -149,7 +155,14 @@ public class BookingService {
     @Transactional
     public void assignSeat(
             String bookRef,
+            String ticketNo,
+            Integer flightId,
             String seatNo) {
+
+        if (ticketNo == null || ticketNo.isBlank()
+                || flightId == null || seatNo == null || seatNo.isBlank()) {
+            throw new InvalidBookingStateException("Ticket, flight, and seat are required");
+        }
 
         List<TicketFlight> ticketFlights = ticketFlightRepository.findByBookingRef(bookRef);
 
@@ -157,34 +170,57 @@ public class BookingService {
             throw new BookingNotFoundException(bookRef);
         }
 
-        ticketFlights.sort(java.util.Comparator.comparing(TicketFlight::getFlightId));
-
-        for (TicketFlight ticketFlight : ticketFlights) {
-            Integer flightId = ticketFlight.getFlightId();
-            // Serialize all seat allocations for this flight. This also makes
-            // max(boarding_no)+1 safe; the database unique constraints remain
-            // the final protection against races or legacy callers.
-            flyingRepository.findByIdForUpdate(flightId)
-                    .orElseThrow(() -> new BookingNotFoundException(bookRef));
-
-            BoardingPassId passId = new BoardingPassId();
-            passId.setTicketNo(ticketFlight.getTicketNo());
-            passId.setFlightId(flightId);
-
-            BoardingPass pass = boardingPassRepository.findById(passId)
-                    .orElseGet(() -> {
-                        BoardingPass created = new BoardingPass();
-                        created.setId(passId);
-                        created.setBoardingNo(boardingPassRepository
-                                .findMaxBoardingNoByFlightId(flightId) + 1);
-                        return created;
-                    });
-            pass.setSeatNo(seatNo);
-            boardingPassService.create(pass);
-            ticketFlight.setSeatNo(seatNo);
+        Booking booking = findByBookRef(bookRef);
+        if (BookingStatus.CANCELLED == booking.getStatus()) {
+            throw new InvalidBookingStateException("Cancelled bookings cannot receive seats");
         }
 
-        ticketFlightRepository.saveAll(ticketFlights);
+        TicketFlight target = ticketFlights.stream()
+                .filter(tf -> ticketNo.equals(tf.getTicketNo())
+                        && flightId.equals(tf.getFlightId()))
+                .findFirst()
+                .orElseThrow(() -> new BookingNotFoundException(bookRef));
+
+        // Lock only the selected flight. This serializes boarding-number
+        // allocation while allowing different segments to be assigned independently.
+        flyingRepository.findByIdForUpdate(flightId)
+                .orElseThrow(() -> new BookingNotFoundException(bookRef));
+
+        BoardingPassId passId = new BoardingPassId();
+        passId.setTicketNo(ticketNo);
+        passId.setFlightId(flightId);
+
+        BoardingPass pass = boardingPassRepository.findById(passId)
+                .orElseGet(() -> {
+                    BoardingPass created = new BoardingPass();
+                    created.setId(passId);
+                    created.setBoardingNo(boardingPassRepository
+                            .findMaxBoardingNoByFlightId(flightId) + 1);
+                    return created;
+                });
+        pass.setSeatNo(seatNo);
+        boardingPassService.create(pass);
+        target.setSeatNo(seatNo);
+        ticketFlightRepository.save(target);
+    }
+
+    /** Backward-compatible allocation for callers that do not yet identify a segment. */
+    @Transactional
+    public void assignSeat(String bookRef, String seatNo) {
+        TicketFlight next = findNextUnassignedTicketFlight(bookRef);
+        assignSeat(bookRef, next.getTicketNo(), next.getFlightId(), seatNo);
+    }
+
+    public TicketFlight findNextUnassignedTicketFlight(String bookRef) {
+        List<TicketFlight> ticketFlights = ticketFlightRepository.findByBookingRef(bookRef);
+        if (ticketFlights.isEmpty()) {
+            throw new BookingNotFoundException(bookRef);
+        }
+        return ticketFlights.stream()
+                .filter(ticketFlight -> ticketFlight.getSeatNo() == null)
+                .findFirst()
+                .orElseThrow(() -> new InvalidBookingStateException(
+                        "All ticket segments already have seats assigned"));
     }
 
     public Integer findFirstFlightIdByBookingRef(String bookRef) {

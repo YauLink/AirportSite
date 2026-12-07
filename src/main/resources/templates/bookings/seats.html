@@ -20,6 +20,8 @@
 
         <form th:action="@{'/bookings/assign/' + ${bookingRef}}" method="post">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <input type="hidden" name="ticketNo" th:value="${ticketNo}">
+            <input type="hidden" name="flightId" th:value="${flightId}">
 
             <div class="form-group">
                 <label>Available Seats</label>

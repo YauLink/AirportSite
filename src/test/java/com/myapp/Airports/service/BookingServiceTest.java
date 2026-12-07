@@ -115,7 +115,7 @@ class BookingServiceTest {
 
         bookingService.cancelBooking("REF123");
         verify(bookingRepository).save(booking);
-        assertEquals("CANCELLED", booking.getStatus());
+        assertEquals(com.myapp.Airports.model.BookingStatus.CANCELLED, booking.getStatus());
         verify(bookingRepository, never()).delete(booking);
     }
 
@@ -146,17 +146,17 @@ class BookingServiceTest {
         List<TicketFlight> flights = Arrays.asList(tf1, tf2);
 
         when(flyingRepository.findByIdForUpdate(1)).thenReturn(Optional.of(new com.myapp.Airports.model.Flying()));
-        when(flyingRepository.findByIdForUpdate(2)).thenReturn(Optional.of(new com.myapp.Airports.model.Flying()));
         when(boardingPassRepository.findMaxBoardingNoByFlightId(anyInt())).thenReturn(0);
+        when(bookingRepository.findById("REF123")).thenReturn(Optional.of(new Booking()));
 
         when(ticketFlightRepository.findByBookingRef("REF123")).thenReturn(flights);
 
         bookingService.assignSeat("REF123", "12A");
 
         assertEquals("12A", tf1.getSeatNo());
-        assertEquals("12A", tf2.getSeatNo());
-        verify(ticketFlightRepository).saveAll(flights);
-        verify(boardingPassService, times(2)).create(any());
+        assertNull(tf2.getSeatNo());
+        verify(ticketFlightRepository).save(tf1);
+        verify(boardingPassService).create(any());
     }
 
     private TicketFlight ticketFlight(String ticketNo, int flightId) {

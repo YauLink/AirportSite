@@ -11,7 +11,7 @@ public class BookingMapper {
         dto.setBookRef(booking.getBookRef());
         dto.setBookDate(booking.getBookDate());
         dto.setTotalAmount(booking.getTotalAmount());
-        dto.setStatus(booking.getStatus());
+        dto.setStatus(booking.getStatus() == null ? null : booking.getStatus().name());
         dto.setCancelledAt(booking.getCancelledAt());
         return dto;
     }

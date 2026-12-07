@@ -1,6 +1,7 @@
 package com.myapp.Airports.service;
 
 import com.myapp.Airports.exceptions.SeatUnavailableException;
+import com.myapp.Airports.exceptions.FlightNotFoundException;
 import com.myapp.Airports.model.Booking;
 import com.myapp.Airports.model.Seat;
 import com.myapp.Airports.model.SeatId;
@@ -19,9 +20,11 @@ import java.util.List;
 public class SeatService {
 
     private final ISeatRepository seatRepository;
+    private final IFlyingsRepository flyingRepository;
 
-    public SeatService(ISeatRepository repository) {
+    public SeatService(ISeatRepository repository, IFlyingsRepository flyingRepository) {
         this.seatRepository = repository;
+        this.flyingRepository = flyingRepository;
     }
 
     public List<Seat> getAll() {
@@ -46,6 +49,12 @@ public class SeatService {
     }
 
     public List<Seat> findAvailableForFlight(Integer flightId) {
+        if (flightId == null) {
+            throw new FlightNotFoundException("Flight id is required");
+        }
+        if (!flyingRepository.existsById(flightId)) {
+            throw new FlightNotFoundException(flightId.longValue());
+        }
         return seatRepository.findAvailableSeatsByFlightId(flightId);
     }
 }

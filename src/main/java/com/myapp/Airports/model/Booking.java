@@ -28,8 +28,9 @@ public class Booking {
     @Column(name = "total_amount", nullable = false)
     private BigDecimal totalAmount;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
-    private String status = "CONFIRMED";
+    private BookingStatus status = BookingStatus.CONFIRMED;
 
     @Column(name = "cancelled_at")
     private LocalDateTime cancelledAt;
@@ -69,11 +70,11 @@ public class Booking {
         this.totalAmount = totalAmount;
     }
 
-    public String getStatus() {
+    public BookingStatus getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
+    public void setStatus(BookingStatus status) {
         this.status = status;
     }
 

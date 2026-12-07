@@ -42,7 +42,7 @@
                 <td th:text="${b.totalAmount != null} ? ${b.totalAmount} : '0.00'">0.00</td>
 
                 <td>
-                    <span th:text="${b.status != null} ? ${b.status} : 'CONFIRMED'"></span>
+                    <span th:text="${b.status != null ? b.status : 'CONFIRMED'}"></span>
                 </td>
 
                 <td class="actions">

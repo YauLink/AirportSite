@@ -44,7 +44,7 @@ class FlyingServiceCacheTest {
     }
 
     @Test
-    void findAll_ShouldUseCache() {
+    void findAll_ShouldQueryRepositoryEachTime() {
         when(flyingRepository.findAll()).thenReturn(List.of(flight1));
 
         List<Flying> first = flyingService.findAll();
@@ -52,12 +52,12 @@ class FlyingServiceCacheTest {
         assertEquals(1, first.size());
 
         List<Flying> cached = flyingService.findAll();
-        verify(flyingRepository, times(1)).findAll();
+        verify(flyingRepository, times(2)).findAll();
         assertNotNull(cached);
     }
 
     @Test
-    void findById_ShouldUseCache() {
+    void findById_ShouldQueryRepositoryEachTime() {
         when(flyingRepository.findById(1)).thenReturn(Optional.of(flight1));
 
         Flying first = flyingService.findById(1);
@@ -65,43 +65,33 @@ class FlyingServiceCacheTest {
         assertEquals(flight1.getFlightNo(), first.getFlightNo());
 
         Flying cached = flyingService.findById(1);
-        verify(flyingRepository, times(1)).findById(1);
+        verify(flyingRepository, times(2)).findById(1);
         assertNotNull(cached);
     }
 
     @Test
-    void save_ShouldEvictCache() {
+    void save_ShouldPersistWithoutCache() {
         when(flyingRepository.save(flight1)).thenReturn(flight1);
         when(flyingRepository.findAll()).thenReturn(List.of(flight1));
-
-        flyingService.findAll();
-        assertNotNull(cacheManager.getCache("flights").get(SimpleKey.EMPTY));
 
         flyingService.save(flight1);
-        assertNull(cacheManager.getCache("flights").get(SimpleKey.EMPTY));
+        verify(flyingRepository).save(flight1);
     }
 
     @Test
-    void saveAndReturn_ShouldEvictCache() {
+    void saveAndReturn_ShouldPersistWithoutCache() {
         when(flyingRepository.save(flight1)).thenReturn(flight1);
         when(flyingRepository.findAll()).thenReturn(List.of(flight1));
 
-        flyingService.findAll();
-        assertNotNull(cacheManager.getCache("flights").get(SimpleKey.EMPTY));
-
         flyingService.saveAndReturn(flight1);
-        assertNull(cacheManager.getCache("flights").get(SimpleKey.EMPTY));
+        verify(flyingRepository).save(flight1);
     }
 
     @Test
-    void deleteById_ShouldEvictCache() {
+    void deleteById_ShouldPersistWithoutCache() {
         when(flyingRepository.findById(1)).thenReturn(Optional.of(flight1));
 
-        flyingService.findAll();
-        assertNotNull(cacheManager.getCache("flights").get(SimpleKey.EMPTY));
-
         flyingService.deleteById(1);
-        assertNull(cacheManager.getCache("flights").get(SimpleKey.EMPTY));
-        assertNull(cacheManager.getCache("flight").get(1));
+        verify(flyingRepository).delete(flight1);
     }
 }

@@ -5,6 +5,7 @@ import com.myapp.Airports.exceptions.SeatUnavailableException;
 import com.myapp.Airports.mapper.BookingMapper;
 import com.myapp.Airports.model.Booking;
 import com.myapp.Airports.model.Seat;
+import com.myapp.Airports.model.TicketFlight;
 import com.myapp.Airports.service.BookingService;
 import com.myapp.Airports.service.SeatService;
 import org.springframework.data.domain.Page;
@@ -94,8 +95,12 @@ public class BookingController {
             @PathVariable String ref,
             Model model) {
 
-        Integer flightId = bookingService.findFirstFlightIdByBookingRef(ref);
+        TicketFlight ticketFlight = bookingService.findNextUnassignedTicketFlight(ref);
+        Integer flightId = ticketFlight == null
+                ? bookingService.findFirstFlightIdByBookingRef(ref)
+                : ticketFlight.getFlightId();
         model.addAttribute("bookingRef", ref);
+        model.addAttribute("ticketNo", ticketFlight == null ? null : ticketFlight.getTicketNo());
         model.addAttribute("flightId", flightId);
         model.addAttribute("seats", seatService.findAvailableForFlight(flightId));
         return "bookings/seats";
@@ -105,9 +110,15 @@ public class BookingController {
     public String assignSeat(
             @PathVariable String ref,
             @RequestParam("seatNo") String seatNo,
+            @RequestParam(value = "ticketNo", required = false) String ticketNo,
+            @RequestParam(value = "flightId", required = false) Integer flightId,
             RedirectAttributes redirectAttributes) {
         try {
-            bookingService.assignSeat(ref, seatNo);
+            if (ticketNo == null || flightId == null) {
+                bookingService.assignSeat(ref, seatNo);
+            } else {
+                bookingService.assignSeat(ref, ticketNo, flightId, seatNo);
+            }
             redirectAttributes.addFlashAttribute("success", "Seat assigned successfully.");
             return "redirect:/bookings/list";
         } catch (SeatUnavailableException ex) {

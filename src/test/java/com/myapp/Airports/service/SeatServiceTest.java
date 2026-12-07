@@ -4,6 +4,7 @@ import com.myapp.Airports.model.Aircraft;
 import com.myapp.Airports.model.Seat;
 import com.myapp.Airports.model.SeatId;
 import com.myapp.Airports.storage.api.ISeatRepository;
+import com.myapp.Airports.storage.api.IFlyingsRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -23,6 +24,9 @@ class SeatServiceTest {
 
     @Mock
     private ISeatRepository seatRepository;
+
+    @Mock
+    private IFlyingsRepository flyingRepository;
 
     private Seat seat;
     private SeatId seatId;
@@ -93,6 +97,7 @@ class SeatServiceTest {
 
     @Test
     void findAvailableForFlight_ShouldReturnSeats() {
+        when(flyingRepository.existsById(1)).thenReturn(true);
         when(seatRepository.findAvailableSeatsByFlightId(1))
                 .thenReturn(List.of(seat));
 
@@ -104,5 +109,14 @@ class SeatServiceTest {
 
         verify(seatRepository, times(1))
                 .findAvailableSeatsByFlightId(1);
+    }
+
+    @Test
+    void findAvailableForFlight_ShouldRejectUnknownFlight() {
+        when(flyingRepository.existsById(404)).thenReturn(false);
+
+        assertThrows(com.myapp.Airports.exceptions.FlightNotFoundException.class,
+                () -> seatService.findAvailableForFlight(404));
+        verifyNoInteractions(seatRepository);
     }
 }
