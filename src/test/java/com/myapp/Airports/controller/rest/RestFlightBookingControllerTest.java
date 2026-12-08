@@ -109,7 +109,9 @@ class RestFlightBookingControllerTest {
 
         when(flyingService.findAllByIds(List.of(1)))
                 .thenReturn(List.of(flight));
-        when(bookingService.generateBookRef()).thenReturn("BOOK123");
+        Booking booking = new Booking("BOOK123", java.time.LocalDateTime.now(), java.math.BigDecimal.valueOf(100));
+        when(ticketBookingService.createBookingForFlights(
+                "1", "John Smith", List.of(1))).thenReturn(booking);
 
         mockMvc.perform(post("/api/user/book")
                         .session(session)
@@ -121,14 +123,7 @@ class RestFlightBookingControllerTest {
                 .andExpect(jsonPath("$.total").value(100));
 
         verify(ticketBookingService)
-                .createBookingWithTickets(
-                        any(Booking.class),
-                        eq("1"),
-                        eq("John Smith"),
-                        eq("{}"),
-                        eq(List.of(1)),
-                        eq(List.of("Economy")),
-                        anyList());
+                .createBookingForFlights("1", "John Smith", List.of(1));
     }
 
     @Test

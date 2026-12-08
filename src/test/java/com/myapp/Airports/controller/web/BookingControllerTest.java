@@ -2,6 +2,8 @@ package com.myapp.Airports.controller.web;
 
 import com.myapp.Airports.dto.BookingDTO;
 import com.myapp.Airports.model.Booking;
+import com.myapp.Airports.model.TicketFlight;
+import com.myapp.Airports.model.TicketFlightId;
 import com.myapp.Airports.service.BookingService;
 import com.myapp.Airports.service.SeatService;
 import com.myapp.Airports.service.JwtService;
@@ -40,6 +42,8 @@ public class BookingControllerTest {
     public void testEditBooking() throws Exception {
         Booking booking = new Booking();
         booking.setBookRef("REF123");
+        booking.setBookDate(java.time.LocalDateTime.now());
+        booking.setTotalAmount(java.math.BigDecimal.valueOf(100));
 
         Mockito.when(bookingService.findByBookRef("REF123")).thenReturn(booking);
 
@@ -59,7 +63,10 @@ public class BookingControllerTest {
 
     @Test
     public void testShowSeatSelectionForBooking() throws Exception {
-        Mockito.when(bookingService.findFirstFlightIdByBookingRef("REF123")).thenReturn(1);
+        TicketFlight ticketFlight = new TicketFlight();
+        ticketFlight.setId(new TicketFlightId("TICKET123", 1));
+        Mockito.when(bookingService.findNextUnassignedTicketFlight("REF123"))
+                .thenReturn(ticketFlight);
         Mockito.when(seatService.findAvailableForFlight(1)).thenReturn(List.of());
 
         mockMvc.perform(get("/bookings/select-seat/REF123"))

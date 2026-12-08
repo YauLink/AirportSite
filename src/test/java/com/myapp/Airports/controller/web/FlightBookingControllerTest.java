@@ -16,7 +16,6 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -63,6 +62,9 @@ class FlightBookingControllerTest {
 
         when(flyingService.findAllByIds(List.of(1, 2)))
                 .thenReturn(List.of(new Flying(), new Flying()));
+        when(ticketBookingService.createBookingForFlights(
+                "123", "John Doe", List.of(1, 2)))
+                .thenReturn(new Booking("BOOK123", java.time.LocalDateTime.now(), java.math.BigDecimal.valueOf(200)));
 
         JwtUserPrincipal user = new JwtUserPrincipal(123L, "john", "John Doe", "USER");
 
@@ -74,9 +76,7 @@ class FlightBookingControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/user/cabinet"));
 
-        verify(ticketBookingService, times(1)).createBookingWithTickets(
-                any(), eq("123"), eq("John Doe"), anyString(),
-                eq(List.of(1, 2)), anyList(), anyList()
-        );
+        verify(ticketBookingService, times(1)).createBookingForFlights(
+                "123", "John Doe", List.of(1, 2));
     }
 }
