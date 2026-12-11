@@ -9,7 +9,6 @@ import java.time.LocalDateTime;
 
 public class FlyingDTO {
 
-    @NotNull(message = "Flight ID is required")
     private Integer flightId;
 
     @NotBlank(message = "Flight number is required")

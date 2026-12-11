@@ -16,6 +16,11 @@ import java.time.LocalDateTime;
 public class Flying implements Serializable{
 
     @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "flight_id_generator")
+    @SequenceGenerator(
+            name = "flight_id_generator",
+            sequenceName = "bookings.flights_flight_id_seq",
+            allocationSize = 1)
     @Column(name = "flight_id")
     private Integer flightId; //Flgiht ID
 
