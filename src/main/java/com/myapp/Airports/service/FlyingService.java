@@ -6,6 +6,7 @@ import com.myapp.Airports.model.Flying;
 import com.myapp.Airports.storage.api.IFlyingsRepository;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -22,18 +23,22 @@ public class FlyingService {
         this.flyingRepository = flyingRepository;
     }
 
+    @Transactional
     public void save(Flying flying) {
         flyingRepository.save(flying);
     }
 
+    @Transactional
     public Flying saveAndReturn(Flying flying) {
         return flyingRepository.save(flying);
     }
 
+    @Transactional(readOnly = true)
     public List<Flying> findAll() {
         return flyingRepository.findAll();
     }
 
+    @Transactional(readOnly = true)
     public List<Flying> findAllByIds(List<Integer> ids) {
 
         List<Flying> flights = flyingRepository.findAllById(ids);
@@ -47,6 +52,7 @@ public class FlyingService {
         return flights;
     }
 
+    @Transactional(readOnly = true)
     public Flying findById(Integer id) {
 
         return flyingRepository.findById(id)
@@ -55,6 +61,7 @@ public class FlyingService {
                 );
     }
 
+    @Transactional
     public void deleteById(Integer id) {
 
         Flying flight = findById(id);
@@ -62,6 +69,7 @@ public class FlyingService {
         flyingRepository.delete(flight);
     }
 
+    @Transactional
     public void update(Integer id, FlyingDTO dto) {
 
         Flying flight = findById(id);

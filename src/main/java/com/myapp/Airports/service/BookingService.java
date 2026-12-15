@@ -52,6 +52,7 @@ public class BookingService {
         this.boardingPassService = boardingPassService;
     }
 
+    @Transactional(readOnly = true)
     public Page<Booking> findAll(int page, int size) {
 
         PageRequest req = PageRequest.of(
@@ -77,6 +78,7 @@ public class BookingService {
         throw new IllegalStateException("Could not allocate a unique booking reference");
     }
 
+    @Transactional(readOnly = true)
     public Page<Booking> findAllByPassengerId(String passengerId, int page, int size) {
         PageRequest req = PageRequest.of(
                 page,
@@ -85,17 +87,20 @@ public class BookingService {
         return bookingRepository.findAllByPassengerId(passengerId, req);
     }
 
+    @Transactional(readOnly = true)
     public Booking findByBookRef(String bookRef) {
 
         return bookingRepository.findById(bookRef)
                 .orElseThrow(() -> new BookingNotFoundException(bookRef));
     }
 
+    @Transactional(readOnly = true)
     public Booking findByBookRefAndPassengerId(String bookRef, String passengerId) {
         return bookingRepository.findByBookRefAndPassengerId(bookRef, passengerId)
                 .orElseThrow(() -> new BookingNotFoundException(bookRef));
     }
 
+    @Transactional
     public void updateBooking(
             String bookRef,
             Booking updatedBooking) {
@@ -103,6 +108,7 @@ public class BookingService {
         performUpdate(bookRef, updatedBooking);
     }
 
+    @Transactional
     public Booking updateBookingAndReturn(
             String bookRef,
             Booking updatedBooking) {
@@ -140,11 +146,13 @@ public class BookingService {
         bookingRepository.save(booking);
     }
 
+    @Transactional
     public Booking save(Booking booking) {
 
         return bookingRepository.save(booking);
     }
 
+    @Transactional
     public void delete(String bookRef) {
 
         Booking booking = findByBookRef(bookRef);
@@ -211,6 +219,7 @@ public class BookingService {
         assignSeat(bookRef, next.getTicketNo(), next.getFlightId(), seatNo);
     }
 
+    @Transactional(readOnly = true)
     public TicketFlight findNextUnassignedTicketFlight(String bookRef) {
         List<TicketFlight> ticketFlights = ticketFlightRepository.findByBookingRef(bookRef);
         if (ticketFlights.isEmpty()) {
@@ -223,6 +232,7 @@ public class BookingService {
                         "All ticket segments already have seats assigned"));
     }
 
+    @Transactional(readOnly = true)
     public Integer findFirstFlightIdByBookingRef(String bookRef) {
         return ticketFlightRepository.findByBookingRef(bookRef).stream()
                 .map(TicketFlight::getFlightId)
@@ -230,6 +240,7 @@ public class BookingService {
                 .orElseThrow(() -> new BookingNotFoundException(bookRef));
     }
 
+    @Transactional(readOnly = true)
     public List<Booking> findByFlightId(Integer flightId) {
 
         return ticketFlightRepository.findBookingsByFlight(flightId);

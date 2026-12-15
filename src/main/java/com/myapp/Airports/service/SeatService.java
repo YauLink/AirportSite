@@ -10,6 +10,7 @@ import com.myapp.Airports.storage.api.IFlyingsRepository;
 import com.myapp.Airports.storage.api.ISeatRepository;
 import com.myapp.Airports.storage.api.ITicketRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -27,20 +28,24 @@ public class SeatService {
         this.flyingRepository = flyingRepository;
     }
 
+    @Transactional(readOnly = true)
     public List<Seat> getAll() {
         return seatRepository.findAll();
     }
 
+    @Transactional(readOnly = true)
     public Seat getById(SeatId id) {
 
         return seatRepository.findById(id)
                 .orElseThrow(() -> new SeatUnavailableException("Seat was not found: " + id));
     }
 
+    @Transactional
     public Seat save(Seat seat) {
         return seatRepository.save(seat);
     }
 
+    @Transactional
     public void delete(SeatId id) {
 
         Seat seat = getById(id);
@@ -48,6 +53,7 @@ public class SeatService {
         seatRepository.delete(seat);
     }
 
+    @Transactional(readOnly = true)
     public List<Seat> findAvailableForFlight(Integer flightId) {
         if (flightId == null) {
             throw new FlightNotFoundException("Flight id is required");

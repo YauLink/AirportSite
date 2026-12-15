@@ -18,6 +18,7 @@ public class FlyingsView implements IFlyingsView {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public long count(FlyingFilter filter) {
         return repository.countByDepartureAirportAndArrivalAirport(
                 filter.getAirportOut(),
@@ -26,6 +27,7 @@ public class FlyingsView implements IFlyingsView {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Flying> getList(FlyingFilter filter) {
         return repository.findAllByDepartureAirportAndArrivalAirport(
                 filter.getAirportOut(),
@@ -35,6 +37,7 @@ public class FlyingsView implements IFlyingsView {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Flying get(Integer key) {
         return this.repository.getById(key);
     }
