@@ -55,6 +55,10 @@ public class Flying implements Serializable{
     @Column(name = "actual_arrival")
     private LocalDateTime  actualArrival; //Arrival time
 
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
     public Integer getFlightId() {
         return flightId;
     }

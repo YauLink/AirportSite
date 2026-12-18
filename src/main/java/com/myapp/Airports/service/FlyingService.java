@@ -5,6 +5,7 @@ import com.myapp.Airports.exceptions.FlightNotFoundException;
 import com.myapp.Airports.model.Flying;
 import com.myapp.Airports.storage.api.IFlyingsRepository;
 import jakarta.persistence.criteria.CriteriaBuilder;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +37,28 @@ public class FlyingService {
     @Transactional(readOnly = true)
     public List<Flying> findAll() {
         return flyingRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public long countByRoute(String departureAirport, String arrivalAirport) {
+        return flyingRepository.countByDepartureAirportAndArrivalAirport(
+                departureAirport, arrivalAirport);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Flying> findByRoute(String departureAirport,
+                                    String arrivalAirport,
+                                    int page,
+                                    int pageSize) {
+        return flyingRepository.findAllByDepartureAirportAndArrivalAirport(
+                departureAirport,
+                arrivalAirport,
+                PageRequest.of(page, pageSize));
+    }
+
+    @Transactional(readOnly = true)
+    public Flying getById(Integer id) {
+        return flyingRepository.getById(id);
     }
 
     @Transactional(readOnly = true)

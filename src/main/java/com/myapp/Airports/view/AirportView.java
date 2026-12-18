@@ -1,21 +1,19 @@
 package com.myapp.Airports.view;
 
-import com.myapp.Airports.storage.api.*;
 import com.myapp.Airports.model.*;
+import com.myapp.Airports.service.AirportService;
 import com.myapp.Airports.view.api.IAirportsView;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 public class AirportView implements IAirportsView {
-    private IAirportsRepository repository;
+    private final AirportService service;
 
-    public AirportView(IAirportsRepository repository) {
-        this.repository = repository;
+    public AirportView(AirportService service) {
+        this.service = service;
     }
 
-    @Transactional(readOnly = true)
     public List<Airport> getAll() {
-        return this.repository.findAll();
+        return service.findAll();
     }
 }

@@ -1,7 +1,7 @@
 package com.myapp.Airports.config;
 
-import com.myapp.Airports.storage.api.IAirportsRepository;
-import com.myapp.Airports.storage.api.IFlyingsRepository;
+import com.myapp.Airports.service.AirportService;
+import com.myapp.Airports.service.FlyingService;
 import com.myapp.Airports.view.FlyingsView;
 import com.myapp.Airports.view.api.IAirportsView;
 import com.myapp.Airports.view.AirportView;
@@ -17,13 +17,13 @@ import org.springframework.web.client.RestTemplate;
 public class RootConfig {
 
     @Bean
-    public IAirportsView airportsView(IAirportsRepository repository){
-        return new AirportView(repository);
+    public IAirportsView airportsView(AirportService service){
+        return new AirportView(service);
     }
 
     @Bean
-    public IFlyingsView flyingsView(IFlyingsRepository repository){
-        return new FlyingsView(repository);
+    public IFlyingsView flyingsView(FlyingService service){
+        return new FlyingsView(service);
     }
 
     @Bean
