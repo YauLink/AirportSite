@@ -2,8 +2,12 @@ package com.myapp.Airports.service;
 
 import com.myapp.Airports.model.*;
 import com.myapp.Airports.storage.api.ITicketFlightRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -22,10 +26,26 @@ import java.util.stream.Collectors;
 @Service
 public class TicketBookingService {
 
+    private static final int BOOKING_CREATION_ATTEMPTS = 3;
+
     private final TicketService ticketService;
     private final BookingService bookingService;
     private final FlyingService flyingService;
     private final ITicketFlightRepository ticketFlightRepository;
+    private final TransactionTemplate transactionTemplate;
+
+    @Autowired
+    public TicketBookingService(TicketService ticketService,
+                                BookingService bookingService,
+                                FlyingService flyingService,
+                                ITicketFlightRepository ticketFlightRepository,
+                                PlatformTransactionManager transactionManager) {
+        this.ticketService = ticketService;
+        this.bookingService = bookingService;
+        this.flyingService = flyingService;
+        this.ticketFlightRepository = ticketFlightRepository;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
+    }
 
     public TicketBookingService(TicketService ticketService,
                                 BookingService bookingService,
@@ -35,6 +55,7 @@ public class TicketBookingService {
         this.bookingService = bookingService;
         this.flyingService = flyingService;
         this.ticketFlightRepository = ticketFlightRepository;
+        this.transactionTemplate = null;
     }
 
     /**
@@ -42,15 +63,33 @@ public class TicketBookingService {
      * Controllers must not duplicate pricing, reference generation, or ticket
      * creation rules.
      */
-    @Transactional
     public Booking createBookingForFlights(String passengerId,
                                            String passengerName,
                                            List<Integer> flightIds) {
-        if (passengerId == null || passengerId.isBlank()
-                || passengerName == null || passengerName.isBlank()
-                || flightIds == null || flightIds.isEmpty()) {
-            throw new IllegalArgumentException("Passenger and at least one flight are required");
+        validateBookingRequest(passengerId, passengerName, flightIds);
+
+        if (transactionTemplate == null) {
+            return createBookingForFlightsInTransaction(passengerId, passengerName, flightIds);
         }
+
+        DataIntegrityViolationException lastCollision = null;
+        for (int attempt = 0; attempt < BOOKING_CREATION_ATTEMPTS; attempt++) {
+            try {
+                return transactionTemplate.execute(status ->
+                        createBookingForFlightsInTransaction(passengerId, passengerName, flightIds));
+            } catch (DataIntegrityViolationException exception) {
+                lastCollision = exception;
+            }
+        }
+
+        throw new IllegalStateException(
+                "Could not create booking after retrying booking-reference allocation",
+                lastCollision);
+    }
+
+    private Booking createBookingForFlightsInTransaction(String passengerId,
+                                                         String passengerName,
+                                                         List<Integer> flightIds) {
 
         List<Flying> flights = flyingService.findAllByIds(flightIds);
         BigDecimal pricePerFlight = BigDecimal.valueOf(100);
@@ -87,6 +126,7 @@ public class TicketBookingService {
                                             List<Integer> flightIds,
                                             List<String> fares,
                                             List<BigDecimal> amounts) {
+        validateTicketData(booking, passengerId, passengerName, flightIds, fares, amounts);
         Booking savedBooking = bookingService.save(booking);
         createTicketsForBooking(
                 savedBooking, passengerId, passengerName, contactData,
@@ -103,10 +143,7 @@ public class TicketBookingService {
                                         List<Integer> flightIds,
                                         List<String> fares,
                                         List<BigDecimal> amounts) {
-
-        if (flightIds.size() != fares.size() || flightIds.size() != amounts.size()) {
-            throw new IllegalArgumentException("Each flight must have a fare and amount");
-        }
+        validateTicketData(booking, passengerId, passengerName, flightIds, fares, amounts);
 
         List<Flying> flights = flyingService.findAllByIds(flightIds.stream().distinct().toList());
         Map<Integer, Flying> flightsById = flights.stream()
@@ -148,6 +185,38 @@ public class TicketBookingService {
 
         ticketService.saveAll(tickets);
         ticketFlightRepository.saveAll(ticketFlights);
+    }
+
+    private void validateBookingRequest(String passengerId,
+                                        String passengerName,
+                                        List<Integer> flightIds) {
+        if (passengerId == null || passengerId.isBlank()
+                || passengerName == null || passengerName.isBlank()
+                || flightIds == null || flightIds.isEmpty()
+                || flightIds.stream().anyMatch(id -> id == null || id <= 0)) {
+            throw new IllegalArgumentException("Passenger and at least one valid flight are required");
+        }
+    }
+
+    private void validateTicketData(Booking booking,
+                                    String passengerId,
+                                    String passengerName,
+                                    List<Integer> flightIds,
+                                    List<String> fares,
+                                    List<BigDecimal> amounts) {
+        if (booking == null
+                || passengerId == null || passengerId.isBlank()
+                || passengerName == null || passengerName.isBlank()
+                || flightIds == null || flightIds.isEmpty()
+                || fares == null || amounts == null
+                || flightIds.size() != fares.size()
+                || flightIds.size() != amounts.size()
+                || flightIds.stream().anyMatch(id -> id == null || id <= 0)
+                || fares.stream().anyMatch(fare -> fare == null || fare.isBlank())
+                || amounts.stream().anyMatch(amount -> amount == null || amount.signum() < 0)) {
+            throw new IllegalArgumentException(
+                    "Booking, passenger, flights, fares, and non-negative amounts are required");
+        }
     }
 
 
