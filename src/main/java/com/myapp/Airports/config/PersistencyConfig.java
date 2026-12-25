@@ -24,7 +24,9 @@ public class PersistencyConfig {
     @Bean
     public LocalContainerEntityManagerFactoryBean entityManagerFactory(
             DataSource dataSource,
-            @Value("${spring.jpa.show-sql:false}") boolean showSql) {
+            @Value("${spring.jpa.show-sql:false}") boolean showSql,
+            @Value("${spring.jpa.database-platform:org.hibernate.dialect.PostgreSQLDialect}") String dialect,
+            @Value("${spring.jpa.hibernate.ddl-auto:none}") String ddlAuto) {
 
 
         HibernateJpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
@@ -36,8 +38,8 @@ public class PersistencyConfig {
         factory.setDataSource(dataSource);
 
         Properties properties = new Properties();
-        properties.setProperty("hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect");
-        properties.setProperty("hibernate.hbm2ddl.auto", "none");
+        properties.setProperty("hibernate.dialect", dialect);
+        properties.setProperty("hibernate.hbm2ddl.auto", ddlAuto);
         properties.setProperty("hibernate.show_sql", Boolean.toString(showSql));
         properties.setProperty("hibernate.default_schema", "bookings");
 
