@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 @ControllerAdvice(basePackages = "com.myapp.Airports.controller.web")
 public class GlobalMvcExceptionHandler {
@@ -118,6 +119,17 @@ public class GlobalMvcExceptionHandler {
     public String handleAlreadyExists(EntityAlreadyExistsException ex, Model model) {
         model.addAttribute("errorTitle", "Already Exists");
         model.addAttribute("errorMessage", ex.getMessage());
+        return "error/409";
+    }
+
+    @ResponseStatus(HttpStatus.CONFLICT)
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public String handleOptimisticLockConflict(
+            ObjectOptimisticLockingFailureException ex,
+            Model model) {
+        model.addAttribute("errorTitle", "Concurrent Update");
+        model.addAttribute("errorMessage",
+                "The record was changed by another request. Please reload and try again.");
         return "error/409";
     }
 

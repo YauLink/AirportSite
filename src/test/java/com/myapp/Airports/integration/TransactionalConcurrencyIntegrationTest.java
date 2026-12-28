@@ -17,6 +17,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
@@ -59,6 +62,13 @@ class TransactionalConcurrencyIntegrationTest {
 
     @Autowired
     private ITicketRepository ticketRepository;
+
+    private TransactionTemplate transactionTemplate;
+
+    @Autowired
+    void configureTransactionTemplate(PlatformTransactionManager transactionManager) {
+        transactionTemplate = new TransactionTemplate(transactionManager);
+    }
 
     @BeforeEach
     void cleanDatabase() {
@@ -121,6 +131,38 @@ class TransactionalConcurrencyIntegrationTest {
                 "booking must be rolled back when ticket creation fails");
         assertEquals(0, ticketRepository.count());
         assertEquals(0, ticketFlightRepository.count());
+    }
+
+    @Test
+    void staleEntityUpdateFailsWithOptimisticLockConflict() {
+        bookingRepository.saveAndFlush(new Booking(
+                "VERSION-1",
+                LocalDateTime.now(),
+                BigDecimal.valueOf(100)));
+
+        Booking firstRead = loadBooking("VERSION-1");
+        Booking secondRead = loadBooking("VERSION-1");
+
+        firstRead.setTotalAmount(BigDecimal.valueOf(125));
+        transactionTemplate.execute(status -> {
+            bookingRepository.saveAndFlush(firstRead);
+            return null;
+        });
+
+        secondRead.setTotalAmount(BigDecimal.valueOf(150));
+        assertThrows(ObjectOptimisticLockingFailureException.class, () ->
+                transactionTemplate.execute(status -> {
+                    bookingRepository.saveAndFlush(secondRead);
+                    return null;
+                }));
+
+        Booking stored = loadBooking("VERSION-1");
+        assertEquals(BigDecimal.valueOf(125), stored.getTotalAmount());
+    }
+
+    private Booking loadBooking(String bookRef) {
+        return transactionTemplate.execute(status ->
+                bookingRepository.findById(bookRef).orElseThrow());
     }
 
     private Throwable assignSeatWhenStarted(CountDownLatch start,

@@ -78,6 +78,9 @@ public class TicketBookingService {
                 return transactionTemplate.execute(status ->
                         createBookingForFlightsInTransaction(passengerId, passengerName, flightIds));
             } catch (DataIntegrityViolationException exception) {
+                if (!isBookingReferenceCollision(exception)) {
+                    throw exception;
+                }
                 lastCollision = exception;
             }
         }
@@ -85,6 +88,25 @@ public class TicketBookingService {
         throw new IllegalStateException(
                 "Could not create booking after retrying booking-reference allocation",
                 lastCollision);
+    }
+
+    private boolean isBookingReferenceCollision(DataIntegrityViolationException exception) {
+        Throwable current = exception;
+        while (current != null) {
+            String message = current.getMessage();
+            if (message != null) {
+                String normalized = message.toLowerCase(java.util.Locale.ROOT);
+                if ((normalized.contains("bookings_pkey")
+                        || normalized.contains("book_ref"))
+                        && (normalized.contains("duplicate")
+                        || normalized.contains("unique")
+                        || normalized.contains("primary key"))) {
+                    return true;
+                }
+            }
+            current = current.getCause();
+        }
+        return false;
     }
 
     private Booking createBookingForFlightsInTransaction(String passengerId,

@@ -3,6 +3,7 @@ package com.myapp.Airports.exceptions;
 import org.junit.jupiter.api.Test;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.ui.Model;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -31,5 +32,16 @@ class GlobalMvcExceptionHandlerTest {
 
         assertEquals("error/400", view);
         assertEquals("Invalid Request", model.getAttribute("errorTitle"));
+    }
+
+    @Test
+    void optimisticLockConflictUses409View() {
+        Model model = new ExtendedModelMap();
+
+        String view = handler.handleOptimisticLockConflict(
+                new ObjectOptimisticLockingFailureException("Booking", "REF1"), model);
+
+        assertEquals("error/409", view);
+        assertEquals("Concurrent Update", model.getAttribute("errorTitle"));
     }
 }

@@ -3,6 +3,7 @@ package com.myapp.Airports.exceptions;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -44,5 +45,14 @@ class GlobalRestExceptionHandlerTest {
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertEquals("INVALID_REQUEST", response.getBody().code());
         assertEquals("The request could not be understood.", response.getBody().message());
+    }
+
+    @Test
+    void optimisticLockConflictReturns409() {
+        var response = handler.handleOptimisticLockConflict(
+                new ObjectOptimisticLockingFailureException("Booking", "REF1"));
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        assertEquals("OPTIMISTIC_LOCK_CONFLICT", response.getBody().code());
     }
 }

@@ -9,6 +9,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import jakarta.validation.ConstraintViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 import java.util.stream.Collectors;
 
@@ -35,6 +36,13 @@ public class GlobalRestExceptionHandler {
     @ExceptionHandler(EntityAlreadyExistsException.class)
     public ResponseEntity<ApiError> handleAlreadyExists(EntityAlreadyExistsException ex) {
         return error(HttpStatus.CONFLICT, "ENTITY_ALREADY_EXISTS", ex.getMessage());
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ApiError> handleOptimisticLockConflict(
+            ObjectOptimisticLockingFailureException ex) {
+        return error(HttpStatus.CONFLICT, "OPTIMISTIC_LOCK_CONFLICT",
+                "The record was changed by another request. Please reload and try again.");
     }
 
     @ExceptionHandler(UserNotAuthenticatedException.class)
