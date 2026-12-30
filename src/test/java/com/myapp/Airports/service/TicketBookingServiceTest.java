@@ -117,6 +117,26 @@ class TicketBookingServiceTest {
     }
 
     @Test
+    void shouldRejectUnsupportedFareBeforePersistence() {
+        Booking booking = new Booking();
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> ticketBookingService.createTicketsForBooking(
+                        booking,
+                        "P1",
+                        "John Doe",
+                        "{}",
+                        List.of(1),
+                        List.of("First Class"),
+                        List.of(new BigDecimal("100.00"))
+                )
+        );
+
+        verifyNoInteractions(flyingService, ticketService, ticketFlightRepository);
+    }
+
+    @Test
     void shouldCreateCorrectBoardingPassData() {
 
         Booking booking = new Booking();

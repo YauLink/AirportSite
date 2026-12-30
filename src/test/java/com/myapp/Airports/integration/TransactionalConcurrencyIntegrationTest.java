@@ -2,6 +2,7 @@ package com.myapp.Airports.integration;
 
 import com.myapp.Airports.exceptions.SeatUnavailableException;
 import com.myapp.Airports.model.Booking;
+import com.myapp.Airports.model.Aircraft;
 import com.myapp.Airports.model.Flying;
 import com.myapp.Airports.model.Ticket;
 import com.myapp.Airports.model.TicketFlight;
@@ -9,6 +10,8 @@ import com.myapp.Airports.model.TicketFlightId;
 import com.myapp.Airports.service.BookingService;
 import com.myapp.Airports.service.TicketBookingService;
 import com.myapp.Airports.storage.api.IBoardingPassRepository;
+import com.myapp.Airports.storage.api.IAircraftRepository;
+import com.myapp.Airports.storage.api.IAirportsRepository;
 import com.myapp.Airports.storage.api.IBookingRepository;
 import com.myapp.Airports.storage.api.IFlyingsRepository;
 import com.myapp.Airports.storage.api.ITicketFlightRepository;
@@ -21,6 +24,8 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -31,6 +36,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -41,6 +47,18 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @SpringBootTest
 @ActiveProfiles("test")
 class TransactionalConcurrencyIntegrationTest {
+
+    private static final String DATABASE_NAME =
+            "txintegration_" + UUID.randomUUID().toString().replace("-", "");
+
+    @DynamicPropertySource
+    static void isolatedDatabase(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", () ->
+                "jdbc:h2:mem:" + DATABASE_NAME
+                        + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE"
+                        + ";INIT=CREATE SCHEMA IF NOT EXISTS bookings"
+                        + ";DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE");
+    }
 
     @Autowired
     private BookingService bookingService;
@@ -53,6 +71,12 @@ class TransactionalConcurrencyIntegrationTest {
 
     @Autowired
     private IBookingRepository bookingRepository;
+
+    @Autowired
+    private IAircraftRepository aircraftRepository;
+
+    @Autowired
+    private IAirportsRepository airportsRepository;
 
     @Autowired
     private IFlyingsRepository flyingRepository;
@@ -77,6 +101,8 @@ class TransactionalConcurrencyIntegrationTest {
         ticketRepository.deleteAll();
         bookingRepository.deleteAll();
         flyingRepository.deleteAll();
+        aircraftRepository.deleteAll();
+        airportsRepository.deleteAll();
     }
 
     @Test
@@ -157,7 +183,7 @@ class TransactionalConcurrencyIntegrationTest {
                 }));
 
         Booking stored = loadBooking("VERSION-1");
-        assertEquals(BigDecimal.valueOf(125), stored.getTotalAmount());
+        assertEquals(0, stored.getTotalAmount().compareTo(BigDecimal.valueOf(125)));
     }
 
     private Booking loadBooking(String bookRef) {
@@ -181,6 +207,10 @@ class TransactionalConcurrencyIntegrationTest {
     }
 
     private Flying saveFlight() {
+        aircraftRepository.saveAndFlush(new Aircraft("A01", "Test aircraft", 1000));
+        airportsRepository.saveAndFlush(new com.myapp.Airports.model.Airport("JFK", "John F. Kennedy"));
+        airportsRepository.saveAndFlush(new com.myapp.Airports.model.Airport("LAX", "Los Angeles"));
+
         Flying flight = new Flying();
         flight.setFlightNo("FL-TEST-1");
         flight.setScheduledDeparture(LocalDateTime.now().plusHours(1));

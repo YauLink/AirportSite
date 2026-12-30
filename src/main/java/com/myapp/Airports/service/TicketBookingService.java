@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -27,6 +28,8 @@ import java.util.stream.Collectors;
 public class TicketBookingService {
 
     private static final int BOOKING_CREATION_ATTEMPTS = 3;
+    private static final Set<String> ALLOWED_FARES =
+            Set.of("Economy", "Comfort", "Business");
 
     private final TicketService ticketService;
     private final BookingService bookingService;
@@ -234,7 +237,7 @@ public class TicketBookingService {
                 || flightIds.size() != fares.size()
                 || flightIds.size() != amounts.size()
                 || flightIds.stream().anyMatch(id -> id == null || id <= 0)
-                || fares.stream().anyMatch(fare -> fare == null || fare.isBlank())
+                || fares.stream().anyMatch(fare -> fare == null || !ALLOWED_FARES.contains(fare))
                 || amounts.stream().anyMatch(amount -> amount == null || amount.signum() < 0)) {
             throw new IllegalArgumentException(
                     "Booking, passenger, flights, fares, and non-negative amounts are required");
